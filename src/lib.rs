@@ -72,8 +72,8 @@ pub fn kernel_facts() -> Vec<Fact> {
 
 /// Toolchain versions: rustc/cargo/gcc/clang/python/node.
 pub const TOOLS: &[(&str, &[&str], &str)] = &[
-    ("rustc", &["--version"], "rust"),
-    ("cargo", &["--version"], "rust"),
+    ("rustc", &["--version"], "rustc"),
+    ("cargo", &["--version"], "cargo"),
     ("gcc", &["--version"], "gcc"),
     ("clang", &["--version"], "clang"),
     ("python3", &["--version"], "python"),
