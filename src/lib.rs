@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-environment-reproducibility — environment fingerprinting.
 //!
 //! Builds a deterministic fingerprint of the build/runtime
