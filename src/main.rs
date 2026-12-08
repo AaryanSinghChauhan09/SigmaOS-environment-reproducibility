@@ -1,164 +1,76 @@
-//! SigmaOS-environment-reproducibility — CLI over the persistent environment store.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! sigmaos-repro — environment fingerprint CLI.
 //!
-//! Commands:
-//!   environment add <id> <name> [kind] [detail]
-//!   environment list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
-//!
-//! Store location: `--store PATH`, `$SIGMAOS_ENVIRONMENT_REPRODUCIBILITY_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/environment-reproducibility.db`.
+//! Usage:
+//!   sigmaos-repro fingerprint          # print all facts
+//!   sigmaos-repro hash                 # FNV-1a fingerprint hash
+//!   sigmaos-repro compare <file>       # diff vs saved fingerprint
+//!   sigmaos-repro save <file>          # save fingerprint
 
-use std::path::PathBuf;
+use environment_reproducibility as lib;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-use environment_reproducibility::{Environment, EnvironmentReproducibility, Event};
-
-fn fail(msg: impl std::fmt::Display) -> ExitCode {
-    eprintln!("sigmaos-environment-reproducibility: {msg}");
-    ExitCode::FAILURE
-}
-
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-environment-reproducibility [--store PATH] <command>\n\
-         \n\
-         commands:\n\
-         \x20 environment add <id> <name> [kind] [detail]\n\
-         \x20 environment list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
-    );
-    std::process::exit(2);
-}
-
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_ENVIRONMENT_REPRODUCIBILITY_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/environment-reproducibility.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME").ok().map(|h| {
-                PathBuf::from(h).join(".local/state/sigmaos/environment-reproducibility.db")
-            })
-        })
-        .unwrap_or_else(|| PathBuf::from("environment-reproducibility.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
-        usage();
-    }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
-    let mut store = match EnvironmentReproducibility::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
+    let args: Vec<String> = std::env::args().collect();
+    let cmd = args.get(1).map(String::as_str).unwrap_or("fingerprint");
     match cmd {
-        "environment" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_environment(Environment {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
-            }
-            Some("list") => {
-                for it in store.environments() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
-            }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "stats" => {
-            println!("environments: {}", store.environment_count());
-            println!("events: {}", store.event_count());
+        "fingerprint" => {
+            print!("{}", lib::render(&lib::fingerprint()));
+            ExitCode::SUCCESS
         }
-        _ => usage(),
-    }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
+        "hash" => {
+            let h = lib::hash(&lib::fingerprint());
+            println!("{h:016x}");
+            ExitCode::SUCCESS
+        }
+        "save" => {
+            if args.len() < 3 {
+                return ExitCode::from(2);
+            }
+            let t = lib::render(&lib::fingerprint());
+            match std::fs::write(&args[2], &t) {
+                Ok(()) => {
+                    println!("saved {} facts → {}", lib::fingerprint().len(), args[2]);
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("{}: {e}", args[2]);
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        "compare" | "diff" => {
+            if args.len() < 3 {
+                return ExitCode::from(2);
+            }
+            let cur = lib::fingerprint();
+            let text = match std::fs::read_to_string(&args[2]) {
+                Ok(t) => t,
+                Err(e) => {
+                    eprintln!("{}: {e}", args[2]);
+                    return ExitCode::FAILURE;
+                }
+            };
+            let saved = lib::parse(&text);
+            let now: std::collections::BTreeMap<String, String> = cur
+                .iter()
+                .map(|f| (f.key.clone(), f.value.clone()))
+                .collect();
+            let d = lib::diff(&saved, &now);
+            if d.is_empty() {
+                println!("environments match ({} facts)", cur.len());
+                ExitCode::SUCCESS
+            } else {
+                for (k, a, b) in &d {
+                    println!("{k}: {:?} → {:?}", a, b);
+                }
+                println!("# {} difference(s)", d.len());
+                ExitCode::FAILURE
+            }
+        }
+        _ => {
+            eprintln!("usage: sigmaos-repro <fingerprint|hash|save|compare>");
+            ExitCode::from(2)
         }
     }
-    ExitCode::SUCCESS
 }
