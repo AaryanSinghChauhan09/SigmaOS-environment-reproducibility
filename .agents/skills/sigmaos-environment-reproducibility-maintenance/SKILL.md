@@ -1,6 +1,6 @@
 ---
 name: sigmaos-environment-reproducibility-maintenance
-description: Maintain SigmaOS-environment-reproducibility (system): Environment Reproducibility
+description: "Maintain SigmaOS-environment-reproducibility (system): Environment Reproducibility"
 ---
 
 # SigmaOS-environment-reproducibility Maintenance & Parity Skill
