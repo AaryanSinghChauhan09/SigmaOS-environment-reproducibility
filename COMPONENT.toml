@@ -7,7 +7,7 @@ description = "Environment Reproducibility"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-environment-reproducibility"]
 depends_on = []
 
 [maturity]
