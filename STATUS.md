@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** Environment Reproducibility
+- **Description:** Environment fingerprinting.
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-environment-reproducibility` · Version `0.1.0` · Kind `declarative_config` · Category `Declarative Config`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No

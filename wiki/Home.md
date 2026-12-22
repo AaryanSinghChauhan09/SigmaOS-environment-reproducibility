@@ -1,10 +1,10 @@
 # SigmaOS-environment-reproducibility
 
-Environment Reproducibility
+Environment fingerprinting.
 
 ## Overview
 
-`SigmaOS-environment-reproducibility` — Environment Reproducibility. It follows the fleet-wide
+`SigmaOS-environment-reproducibility` — Environment fingerprinting.. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 

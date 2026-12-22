@@ -1,6 +1,6 @@
 # SigmaOS-environment-reproducibility
 
-- **Description:** Environment Reproducibility
+- **Description:** Environment fingerprinting.
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~322 non-empty LOC
 - **Tests:** `tests/` present

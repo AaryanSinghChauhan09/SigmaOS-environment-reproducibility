@@ -3,7 +3,7 @@ name = "SigmaOS-environment-reproducibility"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "Environment Reproducibility"
+description = "Environment fingerprinting."
 upstream = []
 
 [contract]

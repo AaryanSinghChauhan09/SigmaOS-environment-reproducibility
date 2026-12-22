@@ -1,6 +1,6 @@
 # SigmaOS-environment-reproducibility Component Wiki
 
-Environment Reproducibility
+Environment fingerprinting.
 
 ## Component contract
 
