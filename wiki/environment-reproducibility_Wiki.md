@@ -4,7 +4,7 @@ Environment Reproducibility
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-environment-reproducibility`
 - **Maturity:** Implemented
 - **Language:** rust
 
