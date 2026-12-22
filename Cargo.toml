@@ -3,7 +3,7 @@ name = "SigmaOS-environment-reproducibility"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS environment-reproducibility component - declarative_config"
+description = "Environment fingerprinting."
 
 [lib]
 name = "environment_reproducibility"
